@@ -9,19 +9,24 @@ import (
 )
 
 type Subscription struct {
-	ID          uuid.UUID  `json:"id"`
-	ServiceName string     `json:"service_name" validate:"required,min=3,max=64"`
-	Price       int        `json:"price" validate:"min=0"`
-	UserId      uuid.UUID  `json:"user_id" validate:"required"`
-	StartDate   time.Time  `json:"start_date" validate:"required"`
-	EndDate     *time.Time `json:"end_date"`
+	ID          uuid.UUID
+	ServiceName string    `validate:"required,min=3,max=64"`
+	Price       int       `validate:"min=0"`
+	UserId      uuid.UUID `validate:"required"`
+	StartDate   time.Time `validate:"required"`
+	EndDate     *time.Time
 }
 
 var validate = validator.New(validator.WithRequiredStructEnabled())
 
 func NewSubscription(serviceName string, price int, userId uuid.UUID, startDate time.Time, endDate *time.Time) (Subscription, error) {
+	id, err := uuid.NewV7()
+	if err != nil {
+		return Subscription{}, fmt.Errorf("uuidv7 generator: %w", err)
+	}
+
 	sub := Subscription{
-		ID:          uuid.New(),
+		ID:          id,
 		ServiceName: serviceName,
 		Price:       price,
 		UserId:      userId,
@@ -30,7 +35,7 @@ func NewSubscription(serviceName string, price int, userId uuid.UUID, startDate 
 	}
 
 	if err := validate.Struct(sub); err != nil {
-		return Subscription{}, fmt.Errorf("Validate: %w", err)
+		return Subscription{}, fmt.Errorf("validate: %w", err)
 	}
 
 	return sub, nil
