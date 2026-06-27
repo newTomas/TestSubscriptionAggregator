@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"subscriptionaggregator/internal/domain"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgerrcode"
@@ -104,4 +105,27 @@ func (r *SubscriptionRepo) List(ctx context.Context, userId uuid.UUID, serviceNa
 	}
 
 	return subs, nil
+}
+
+func (r *SubscriptionRepo) TotalCost(ctx context.Context, from time.Time, to time.Time, userId *uuid.UUID, serviceName *string) (int64, error) {
+	query := "SELECT COALESCE(sum(price), 0) FROM subscriptions WHERE start_date BETWEEN @from AND @to"
+	args := pgx.NamedArgs{
+		"from": from,
+		"to":   to,
+	}
+	if userId != nil {
+		query += " AND user_id = @user_id"
+		args["user_id"] = *userId
+	}
+	if serviceName != nil {
+		query += " AND service_name = @service_name"
+		args["service_name"] = *serviceName
+	}
+	var totalInt int64
+	err := r.conn.QueryRow(ctx, query, args).Scan(&totalInt)
+	if err != nil {
+		return 0, err
+	}
+
+	return totalInt, nil
 }

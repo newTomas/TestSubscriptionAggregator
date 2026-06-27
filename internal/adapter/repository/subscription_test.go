@@ -344,3 +344,82 @@ func TestList(t *testing.T) {
 		})
 	}
 }
+
+func TestTotalCost(t *testing.T) {
+	user1 := uuid.MustParse("019eff2a-f102-70b5-943a-12400a4d8037")
+	user2 := uuid.MustParse("019eff2a-fd79-7b24-ba98-e32b9eba4f55")
+	serviceName1 := "Yandex Plus"
+	serviceName2 := "Yandex Plus Minus"
+	err := resetAndSeed(t, pool, repo, []domain.Subscription{
+		{ID: uuid.MustParse("019efef3-b4ec-7ecd-9ff5-22abc664ace9"), ServiceName: serviceName1, Price: 200, UserId: user1, StartDate: time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC), EndDate: nil},
+		{ID: uuid.MustParse("019efef4-167e-7047-bbae-2a13862454ae"), ServiceName: serviceName2, Price: 400, UserId: user1, StartDate: time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC), EndDate: nil},
+		{ID: uuid.MustParse("019eff2f-11a5-7661-a90c-a9b97b51e22f"), ServiceName: serviceName2, Price: 400, UserId: user2, StartDate: time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC), EndDate: nil},
+	})
+	if err != nil {
+		t.Fatalf("resetAndSeed fail: %v", err.Error())
+	}
+
+	cases := []struct {
+		caseName    string
+		want        int64
+		from        time.Time
+		to          time.Time
+		userId      *uuid.UUID
+		serviceName *string
+	}{
+		{
+			caseName: "Valid without filters",
+			want:     1000,
+			from:     time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC),
+			to:       time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC),
+		},
+		{
+			caseName: "Valid with time filter",
+			want:     800,
+			from:     time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC),
+			to:       time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC),
+		},
+		{
+			caseName: "Valid with zero",
+			want:     0,
+			from:     time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
+			to:       time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC),
+		},
+		{
+			caseName: "Valid with userId",
+			want:     600,
+			from:     time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC),
+			to:       time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC),
+			userId:   &user1,
+		},
+		{
+			caseName:    "Valid with serviceName",
+			want:        800,
+			from:        time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC),
+			to:          time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC),
+			serviceName: &serviceName2,
+		},
+		{
+			caseName:    "Valid with all filters",
+			want:        400,
+			from:        time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC),
+			to:          time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC),
+			userId:      &user1,
+			serviceName: &serviceName2,
+		},
+	}
+
+	for _, c := range cases {
+		t.Run(c.caseName, func(t *testing.T) {
+			got, err := repo.TotalCost(ctx, c.from, c.to, c.userId, c.serviceName)
+
+			if err != nil {
+				t.Fatalf("TotalCost(%s) err %v", c.caseName, err)
+			}
+
+			if c.want != got {
+				t.Errorf("TotalCost() want %d got %d", c.want, got)
+			}
+		})
+	}
+}
