@@ -26,24 +26,18 @@ type SubscriptionRepo struct {
 
 func New(db *pgxpool.Pool) *SubscriptionRepo { return &SubscriptionRepo{conn: db} }
 
-func (r *SubscriptionRepo) Create(ctx context.Context, sub domain.Subscription) (*domain.Subscription, error) {
-	query := "INSERT INTO subscriptions (id, service_name, price, user_id, start_date, end_date) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, service_name, price, user_id, start_date, end_date"
-	rows, err := r.conn.Query(ctx, query, sub.ID, sub.ServiceName, sub.Price, sub.UserId, sub.StartDate, sub.EndDate)
-	if err != nil {
-		return nil, err
-	}
-	updated, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[domain.Subscription])
+func (r *SubscriptionRepo) Create(ctx context.Context, sub domain.Subscription) error {
+	query := "INSERT INTO subscriptions (id, service_name, price, user_id, start_date, end_date) VALUES ($1, $2, $3, $4, $5, $6)"
+	_, err := r.conn.Exec(ctx, query, sub.ID, sub.ServiceName, sub.Price, sub.UserId, sub.StartDate, sub.EndDate)
 	if err != nil {
 		if pgErr := errorAsPgError(err); pgErr != nil {
 			if pgErr.Code == pgerrcode.UniqueViolation {
-				return nil, fmt.Errorf("%w: subscription with id %s already exists", domain.ErrAlreadyExists, sub.ID)
+				return fmt.Errorf("%w: subscription with id %s already exists", domain.ErrAlreadyExists, sub.ID)
 			}
 		}
-
-		return nil, err
 	}
 
-	return &updated, err
+	return err
 }
 
 func (r *SubscriptionRepo) Read(ctx context.Context, id uuid.UUID) (*domain.Subscription, error) {
@@ -61,26 +55,21 @@ func (r *SubscriptionRepo) Read(ctx context.Context, id uuid.UUID) (*domain.Subs
 		return nil, err
 	}
 
-	return &sub, err
+	return &sub, nil
 }
 
-func (r *SubscriptionRepo) Update(ctx context.Context, sub domain.Subscription) (*domain.Subscription, error) {
-	query := "UPDATE subscriptions SET service_name = $2, price=$3, user_id=$4, start_date=$5, end_date=$6 WHERE id=$1 RETURNING id, service_name, price, user_id, start_date, end_date"
-	rows, err := r.conn.Query(ctx, query, sub.ID, sub.ServiceName, sub.Price, sub.UserId, sub.StartDate, sub.EndDate)
+func (r *SubscriptionRepo) Update(ctx context.Context, sub domain.Subscription) error {
+	query := "UPDATE subscriptions SET service_name = $2, price=$3, user_id=$4, start_date=$5, end_date=$6 WHERE id=$1"
+	res, err := r.conn.Exec(ctx, query, sub.ID, sub.ServiceName, sub.Price, sub.UserId, sub.StartDate, sub.EndDate)
 	if err != nil {
-		return nil, err
-	}
-	updated, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[domain.Subscription])
-
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, fmt.Errorf("%w: subscription with id %s not found", domain.ErrNotFound, sub.ID)
-		}
-
-		return nil, err
+		return err
 	}
 
-	return &updated, err
+	if res.RowsAffected() == 0 {
+		return fmt.Errorf("%w: subscription with id %s not found", domain.ErrNotFound, sub.ID)
+	}
+
+	return nil
 }
 
 func (r *SubscriptionRepo) Delete(ctx context.Context, id uuid.UUID) error {

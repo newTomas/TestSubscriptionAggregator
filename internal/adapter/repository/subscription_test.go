@@ -42,7 +42,7 @@ func resetAndSeed(t *testing.T, pool *pgxpool.Pool, repo *SubscriptionRepo, subs
 	}
 
 	for _, sub := range subs {
-		_, err := repo.Create(ctx, sub)
+		err := repo.Create(ctx, sub)
 
 		if err != nil {
 			return fmt.Errorf("Create fail: %w", err)
@@ -131,13 +131,18 @@ func TestCreate(t *testing.T) {
 
 	for _, c := range cases {
 		t.Run(c.caseName, func(t *testing.T) {
-			got, err := repo.Create(ctx, c.data)
+			err := repo.Create(ctx, c.data)
 			if !errors.Is(err, c.wantErr) {
 				t.Fatalf("Create(%s) error %v want error = %v", c.caseName, err, c.wantErr)
 			}
 
 			if err != nil {
 				return
+			}
+
+			got, err := repo.Read(ctx, c.data.ID)
+			if err != nil {
+				t.Fatalf("Read(%s) error %v", c.caseName, err)
 			}
 
 			if diff := cmp.Diff(c.data, *got); diff != "" {
@@ -217,13 +222,18 @@ func TestUpdate(t *testing.T) {
 
 	for _, c := range cases {
 		t.Run(c.caseName, func(t *testing.T) {
-			got, err := repo.Update(ctx, c.data)
+			err := repo.Update(ctx, c.data)
 			if !errors.Is(err, c.wantErr) {
 				t.Fatalf("Update(%s) error %v want error = %v", c.caseName, err, c.wantErr)
 			}
 
 			if err != nil {
 				return
+			}
+
+			got, err := repo.Read(ctx, c.data.ID)
+			if err != nil {
+				t.Fatalf("Read(%s) error %v", c.caseName, err)
 			}
 
 			if diff := cmp.Diff(c.data, *got); diff != "" {
