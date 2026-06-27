@@ -19,12 +19,20 @@ type Subscription struct {
 
 var validate = validator.New(validator.WithRequiredStructEnabled())
 
+func NewSubscriptionWithID(id uuid.UUID, serviceName string, price int, userId uuid.UUID, startDate time.Time, endDate *time.Time) (Subscription, error) {
+	return newSubscription(id, serviceName, price, userId, startDate, endDate)
+}
+
 func NewSubscription(serviceName string, price int, userId uuid.UUID, startDate time.Time, endDate *time.Time) (Subscription, error) {
 	id, err := uuid.NewV7()
 	if err != nil {
 		return Subscription{}, fmt.Errorf("uuidv7 generator: %w", err)
 	}
 
+	return newSubscription(id, serviceName, price, userId, startDate, endDate)
+}
+
+func newSubscription(id uuid.UUID, serviceName string, price int, userId uuid.UUID, startDate time.Time, endDate *time.Time) (Subscription, error) {
 	sub := Subscription{
 		ID:          id,
 		ServiceName: serviceName,
