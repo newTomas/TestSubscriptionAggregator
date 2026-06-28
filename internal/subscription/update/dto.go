@@ -11,7 +11,7 @@ type Output struct {
 }
 
 type Input struct {
-	ID          uuid.UUID           `json:"id"`
+	ID          uuid.UUID
 	ServiceName string              `json:"service_name"`
 	Price       int                 `json:"price"`
 	UserId      uuid.UUID           `json:"user_id"`
