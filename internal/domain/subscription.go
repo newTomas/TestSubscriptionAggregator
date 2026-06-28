@@ -43,7 +43,7 @@ func newSubscription(id uuid.UUID, serviceName string, price int, userId uuid.UU
 	}
 
 	if err := validate.Struct(sub); err != nil {
-		return Subscription{}, fmt.Errorf("validate: %w", err)
+		return Subscription{}, fmt.Errorf("%w: %v", ErrValidation, err)
 	}
 
 	return sub, nil
