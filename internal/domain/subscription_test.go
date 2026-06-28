@@ -21,15 +21,15 @@ func TestNewSubscription(t *testing.T) {
 		StartDate   time.Time
 		EndDate     *time.Time
 	}{
-		{caseName: "Valid Subscription", wantErr: false, ServiceName: "TestService", Price: 100, UserId: uuid.New(), StartDate: now},
+		{caseName: "Valid Subscription", wantErr: false, ServiceName: "TestService", Price: 100, UserId: uuid.New(), StartDate: now, EndDate: nil},
 		{caseName: "Valid Subscription with EndDate", wantErr: false, ServiceName: "TestService", Price: 100, UserId: uuid.New(), StartDate: time.Now(), EndDate: &now},
-		{caseName: "Valid no Price", wantErr: false, ServiceName: "TestService", UserId: uuid.New(), StartDate: now},
-		{caseName: "Invalid negative Price", wantErr: true, ServiceName: "TestService", Price: -100, UserId: uuid.New(), StartDate: now},
-		{caseName: "Invalid no User", wantErr: true, ServiceName: "TestService", Price: 100, StartDate: now},
-		{caseName: "Invalid no StartDate", wantErr: true, ServiceName: "TestService", Price: 100, UserId: uuid.New()},
-		{caseName: "Invalid no ServiceName", wantErr: true, Price: 100, UserId: uuid.New(), StartDate: now},
-		{caseName: "Invalid ServiceName min", wantErr: true, ServiceName: "l", Price: 100, UserId: uuid.New(), StartDate: now},
-		{caseName: "Invalid ServiceName max", wantErr: true, ServiceName: strings.Repeat("l", 65), Price: 100, UserId: uuid.New(), StartDate: now},
+		{caseName: "Valid zero Price", wantErr: false, ServiceName: "TestService", Price: 0, UserId: uuid.New(), StartDate: now, EndDate: nil},
+		{caseName: "Invalid negative Price", wantErr: true, ServiceName: "TestService", Price: -100, UserId: uuid.New(), StartDate: now, EndDate: nil},
+		{caseName: "Invalid no User", wantErr: true, ServiceName: "TestService", Price: 100, UserId: uuid.Nil, StartDate: now, EndDate: nil},
+		{caseName: "Invalid no StartDate", wantErr: true, ServiceName: "TestService", Price: 100, UserId: uuid.New(), StartDate: time.Time{}, EndDate: nil},
+		{caseName: "Invalid no ServiceName", wantErr: true, ServiceName: "", Price: 100, UserId: uuid.New(), StartDate: now, EndDate: nil},
+		{caseName: "Invalid ServiceName min", wantErr: true, ServiceName: "l", Price: 100, UserId: uuid.New(), StartDate: now, EndDate: nil},
+		{caseName: "Invalid ServiceName max", wantErr: true, ServiceName: strings.Repeat("l", 65), Price: 100, UserId: uuid.New(), StartDate: now, EndDate: nil},
 	}
 
 	for _, c := range cases {
@@ -45,14 +45,16 @@ func TestNewSubscription(t *testing.T) {
 			}
 
 			want := Subscription{
+				ID:          uuid.Nil,
 				ServiceName: c.ServiceName,
 				Price:       c.Price,
 				UserId:      c.UserId,
 				StartDate:   c.StartDate,
 				EndDate:     c.EndDate,
 			}
+			var emptySub Subscription
 			opts := cmp.Options{
-				cmpopts.IgnoreFields(Subscription{}, "ID"),
+				cmpopts.IgnoreFields(emptySub, "ID"),
 				cmpopts.EquateApproxTime(0),
 			}
 

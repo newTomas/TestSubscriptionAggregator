@@ -74,7 +74,9 @@ func run(m *testing.M) int {
 		fmt.Fprintf(os.Stderr, "postgres.Run failed: %v", err.Error())
 		return 1
 	}
-	defer pgC.Terminate(ctx)
+	defer func() {
+		_ = pgC.Terminate(ctx)
+	}()
 
 	dsn, err := pgC.ConnectionString(ctx, "sslmode=disable")
 	if err != nil {
@@ -306,10 +308,11 @@ func TestList(t *testing.T) {
 		want        []domain.Subscription
 	}{
 		{
-			caseName: "Valid 2 Subscriptions user1",
-			wantErr:  nil,
-			userId:   user1,
-			want:     []domain.Subscription{seed[0], seed[1]},
+			caseName:    "Valid 2 Subscriptions user1",
+			wantErr:     nil,
+			userId:      user1,
+			serviceName: nil,
+			want:        []domain.Subscription{seed[0], seed[1]},
 		},
 		{
 			caseName:    "Valid 1 Subscription user1 with service",
@@ -368,35 +371,43 @@ func TestTotalCost(t *testing.T) {
 		serviceName *string
 	}{
 		{
-			caseName: "Valid without filters",
-			want:     1000,
-			from:     time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC),
-			to:       time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC),
+			caseName:    "Valid without filters",
+			want:        1000,
+			from:        time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC),
+			to:          time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC),
+			userId:      nil,
+			serviceName: nil,
 		},
 		{
-			caseName: "Valid with time filter",
-			want:     800,
-			from:     time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC),
-			to:       time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC),
+			caseName:    "Valid with time filter",
+			want:        800,
+			from:        time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC),
+			to:          time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC),
+			userId:      nil,
+			serviceName: nil,
 		},
 		{
-			caseName: "Valid with zero",
-			want:     0,
-			from:     time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
-			to:       time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC),
+			caseName:    "Valid with zero",
+			want:        0,
+			from:        time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
+			to:          time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC),
+			userId:      nil,
+			serviceName: nil,
 		},
 		{
-			caseName: "Valid with userId",
-			want:     600,
-			from:     time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC),
-			to:       time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC),
-			userId:   &user1,
+			caseName:    "Valid with userId",
+			want:        600,
+			from:        time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC),
+			to:          time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC),
+			userId:      &user1,
+			serviceName: nil,
 		},
 		{
 			caseName:    "Valid with serviceName",
 			want:        800,
 			from:        time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC),
 			to:          time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC),
+			userId:      nil,
 			serviceName: &serviceName2,
 		},
 		{
