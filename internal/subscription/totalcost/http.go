@@ -18,9 +18,10 @@ func NewHandler(uc *Usecase) *Handler {
 	return &Handler{uc: uc}
 }
 
-// @Summary  Total subscriptions cost for a period
-// @Tags     subscriptions
-// @Produce  json
+// @Summary      Total subscriptions cost for a period
+// @Description  Sums the monthly price of all subscriptions active during [from, to]. A subscription is active if it started on or before `to` and has no end date or ends on or after `from`. Filters by user_id and service_name are optional.
+// @Tags         subscriptions
+// @Produce      json
 // @Param    from          query     string  true   "period start (MM-YYYY)"
 // @Param    to            query     string  true   "period end (MM-YYYY)"
 // @Param    user_id       query     string  false  "filter by user ID (UUID)"

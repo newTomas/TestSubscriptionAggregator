@@ -108,7 +108,7 @@ func (r *SubscriptionRepo) List(ctx context.Context, userId uuid.UUID, serviceNa
 }
 
 func (r *SubscriptionRepo) TotalCost(ctx context.Context, from time.Time, to time.Time, userId *uuid.UUID, serviceName *string) (int64, error) {
-	query := "SELECT COALESCE(sum(price), 0) FROM subscriptions WHERE start_date BETWEEN @from AND @to"
+	query := "SELECT COALESCE(sum(price), 0) FROM subscriptions WHERE start_date <= @to AND (end_date IS NULL OR end_date >= @from)"
 	args := pgx.NamedArgs{
 		"from": from,
 		"to":   to,

@@ -309,9 +309,13 @@ func TestTotalCost(t *testing.T) {
 	user2 := uuid.MustParse("019eff2a-fd79-7b24-ba98-e32b9eba4f55")
 	serviceName1 := "Yandex Plus"
 	serviceName2 := "Yandex Plus Minus"
+	endDate := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
 	err := resetAndSeed(t, pool, repo, []domain.Subscription{
+		// ongoing from October
 		{ID: uuid.MustParse("019efef3-b4ec-7ecd-9ff5-22abc664ace9"), ServiceName: serviceName1, Price: 200, UserId: user1, StartDate: time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC), EndDate: nil},
-		{ID: uuid.MustParse("019efef4-167e-7047-bbae-2a13862454ae"), ServiceName: serviceName2, Price: 400, UserId: user1, StartDate: time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC), EndDate: nil},
+		// started November, ended December
+		{ID: uuid.MustParse("019efef4-167e-7047-bbae-2a13862454ae"), ServiceName: serviceName2, Price: 400, UserId: user1, StartDate: time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC), EndDate: &endDate},
+		// ongoing from December, other user
 		{ID: uuid.MustParse("019eff2f-11a5-7661-a90c-a9b97b51e22f"), ServiceName: serviceName2, Price: 400, UserId: user2, StartDate: time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC), EndDate: nil},
 	})
 	if err != nil {
@@ -327,7 +331,7 @@ func TestTotalCost(t *testing.T) {
 		serviceName *string
 	}{
 		{
-			caseName:    "Valid without filters",
+			caseName:    "All active in window",
 			want:        1000,
 			from:        time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC),
 			to:          time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC),
@@ -335,23 +339,24 @@ func TestTotalCost(t *testing.T) {
 			serviceName: nil,
 		},
 		{
-			caseName:    "Valid with time filter",
-			want:        800,
-			from:        time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC),
-			to:          time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC),
+			// window entirely after all starts: ongoing subs counted, the Dec-ended one excluded
+			caseName:    "Window after starts",
+			want:        600,
+			from:        time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC),
+			to:          time.Date(2027, 3, 1, 0, 0, 0, 0, time.UTC),
 			userId:      nil,
 			serviceName: nil,
 		},
 		{
-			caseName:    "Valid with zero",
+			caseName:    "Window before any start",
 			want:        0,
 			from:        time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
-			to:          time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC),
+			to:          time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC),
 			userId:      nil,
 			serviceName: nil,
 		},
 		{
-			caseName:    "Valid with userId",
+			caseName:    "Filter by userId",
 			want:        600,
 			from:        time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC),
 			to:          time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC),
@@ -359,7 +364,7 @@ func TestTotalCost(t *testing.T) {
 			serviceName: nil,
 		},
 		{
-			caseName:    "Valid with serviceName",
+			caseName:    "Filter by serviceName",
 			want:        800,
 			from:        time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC),
 			to:          time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC),
@@ -367,7 +372,7 @@ func TestTotalCost(t *testing.T) {
 			serviceName: &serviceName2,
 		},
 		{
-			caseName:    "Valid with all filters",
+			caseName:    "Filter by userId and serviceName",
 			want:        400,
 			from:        time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC),
 			to:          time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC),
