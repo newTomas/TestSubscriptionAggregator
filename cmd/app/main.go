@@ -62,7 +62,7 @@ func main() {
 
 	subscriptionUCs := subscription.NewUsecases(subscriptionRepo)
 
-	router := httpController.Router(subscriptionUCs)
+	router := httpController.Router(subscriptionUCs, pool)
 	server := &http.Server{ //nolint:exhaustruct
 		Addr:              fmt.Sprintf("0.0.0.0:%d", cfg.HTTP.Port),
 		Handler:           router,
