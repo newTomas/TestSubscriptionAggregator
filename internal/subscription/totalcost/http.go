@@ -18,6 +18,16 @@ func NewHandler(uc *Usecase) *Handler {
 	return &Handler{uc: uc}
 }
 
+// @Summary  Total subscriptions cost for a period
+// @Tags     subscriptions
+// @Produce  json
+// @Param    from          query     string  true   "period start (MM-YYYY)"
+// @Param    to            query     string  true   "period end (MM-YYYY)"
+// @Param    user_id       query     string  false  "filter by user ID (UUID)"
+// @Param    service_name  query     string  false  "filter by service name"
+// @Success  200           {object}  totalcost.Output
+// @Failure  400           {object}  map[string]string
+// @Router   /subscriptions/total-cost [get]
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	var in Input
 	q := r.URL.Query()

@@ -18,6 +18,13 @@ func NewHandler(uc *Usecase) *Handler {
 	return &Handler{uc: uc}
 }
 
+// @Summary  Delete subscription
+// @Tags     subscriptions
+// @Param    id   path  string  true  "subscription ID (UUID)"
+// @Success  204  "No Content"
+// @Failure  400  {object}  map[string]string
+// @Failure  404  {object}  map[string]string
+// @Router   /subscriptions/{id} [delete]
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	var in Input
 	id, err := uuid.Parse(chi.URLParam(r, "id"))

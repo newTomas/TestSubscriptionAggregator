@@ -1,0 +1,288 @@
+basePath: /api/v1
+definitions:
+  create.Input:
+    properties:
+      end_date:
+        example: 12-2025
+        type: string
+      price:
+        type: integer
+      service_name:
+        type: string
+      start_date:
+        example: 07-2025
+        type: string
+      user_id:
+        format: uuid
+        type: string
+    type: object
+  create.Output:
+    properties:
+      id:
+        format: uuid
+        type: string
+    type: object
+  list.Output:
+    properties:
+      end_date:
+        example: 12-2025
+        type: string
+      id:
+        format: uuid
+        type: string
+      price:
+        type: integer
+      service_name:
+        type: string
+      start_date:
+        example: 07-2025
+        type: string
+      user_id:
+        format: uuid
+        type: string
+    type: object
+  read.Output:
+    properties:
+      end_date:
+        example: 12-2025
+        type: string
+      id:
+        format: uuid
+        type: string
+      price:
+        type: integer
+      service_name:
+        type: string
+      start_date:
+        example: 07-2025
+        type: string
+      user_id:
+        format: uuid
+        type: string
+    type: object
+  totalcost.Output:
+    properties:
+      total_cost:
+        type: integer
+    type: object
+  update.Input:
+    properties:
+      end_date:
+        example: 12-2025
+        type: string
+      price:
+        type: integer
+      service_name:
+        type: string
+      start_date:
+        example: 07-2025
+        type: string
+      user_id:
+        format: uuid
+        type: string
+    type: object
+  update.Output:
+    properties:
+      id:
+        format: uuid
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: REST-сервис агрегации онлайн-подписок.
+  title: Subscriptions Aggregator API
+  version: "1.0"
+paths:
+  /subscriptions:
+    get:
+      parameters:
+      - description: user ID (UUID)
+        in: query
+        name: user_id
+        required: true
+        type: string
+      - description: filter by service name
+        in: query
+        name: service_name
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/list.Output'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: List subscriptions
+      tags:
+      - subscriptions
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: subscription data
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/create.Input'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/create.Output'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create subscription
+      tags:
+      - subscriptions
+  /subscriptions/{id}:
+    delete:
+      parameters:
+      - description: subscription ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Delete subscription
+      tags:
+      - subscriptions
+    get:
+      parameters:
+      - description: subscription ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/read.Output'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get subscription by ID
+      tags:
+      - subscriptions
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: subscription ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: subscription data
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/update.Input'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/update.Output'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Update subscription
+      tags:
+      - subscriptions
+  /subscriptions/total-cost:
+    get:
+      parameters:
+      - description: period start (MM-YYYY)
+        in: query
+        name: from
+        required: true
+        type: string
+      - description: period end (MM-YYYY)
+        in: query
+        name: to
+        required: true
+        type: string
+      - description: filter by user ID (UUID)
+        in: query
+        name: user_id
+        type: string
+      - description: filter by service name
+        in: query
+        name: service_name
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/totalcost.Output'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Total subscriptions cost for a period
+      tags:
+      - subscriptions
+swagger: "2.0"
