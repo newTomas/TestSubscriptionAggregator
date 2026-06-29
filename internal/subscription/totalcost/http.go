@@ -1,0 +1,58 @@
+package totalcost
+
+import (
+	"fmt"
+	"net/http"
+	"subscriptionaggregator/internal/apitypes"
+	"subscriptionaggregator/internal/domain"
+	"subscriptionaggregator/internal/httpx"
+
+	"github.com/google/uuid"
+)
+
+type Handler struct {
+	uc *Usecase
+}
+
+func NewHandler(uc *Usecase) *Handler {
+	return &Handler{uc: uc}
+}
+
+func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	var in Input
+	q := r.URL.Query()
+
+	from, err := apitypes.ParseMonthYear(q.Get("from"))
+	if err != nil {
+		httpx.WriteError(w, fmt.Errorf("%w: from %v", domain.ErrValidation, err))
+		return
+	}
+	in.From = from
+
+	to, err := apitypes.ParseMonthYear(q.Get("to"))
+	if err != nil {
+		httpx.WriteError(w, fmt.Errorf("%w: to %v", domain.ErrValidation, err))
+		return
+	}
+	in.To = to
+
+	if s := q.Get("service_name"); s != "" {
+		in.ServiceName = &s
+	}
+
+	if s := q.Get("user_id"); s != "" {
+		uid, err := uuid.Parse(s)
+		if err != nil {
+			httpx.WriteError(w, fmt.Errorf("%w: invalid user_id", domain.ErrValidation))
+			return
+		}
+		in.UserId = &uid
+	}
+
+	out, err := h.uc.Execute(r.Context(), in)
+	if err != nil {
+		httpx.WriteError(w, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, out)
+}
