@@ -10,8 +10,8 @@ import (
 
 type Subscription struct {
 	ID          uuid.UUID
-	ServiceName string    `validate:"required,min=3,max=64"`
-	Price       int       `validate:"min=0"`
+	ServiceName string    `validate:"required,max=64"`
+	Price       int       `validate:"min=0,max=2147483647"`
 	UserId      uuid.UUID `validate:"required"`
 	StartDate   time.Time `validate:"required"`
 	EndDate     *time.Time
@@ -44,6 +44,10 @@ func newSubscription(id uuid.UUID, serviceName string, price int, userId uuid.UU
 
 	if err := validate.Struct(sub); err != nil {
 		return Subscription{}, fmt.Errorf("%w: %v", ErrValidation, err)
+	}
+
+	if endDate != nil && endDate.Before(startDate) {
+		return Subscription{}, fmt.Errorf("%w: end_date must not be before start_date", ErrValidation)
 	}
 
 	return sub, nil

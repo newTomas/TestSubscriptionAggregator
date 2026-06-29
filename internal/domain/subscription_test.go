@@ -12,6 +12,7 @@ import (
 
 func TestNewSubscription(t *testing.T) {
 	now := time.Now()
+	later := now.Add(time.Hour)
 	cases := []struct {
 		caseName    string
 		wantErr     bool
@@ -22,14 +23,16 @@ func TestNewSubscription(t *testing.T) {
 		EndDate     *time.Time
 	}{
 		{caseName: "Valid Subscription", wantErr: false, ServiceName: "TestService", Price: 100, UserId: uuid.New(), StartDate: now, EndDate: nil},
-		{caseName: "Valid Subscription with EndDate", wantErr: false, ServiceName: "TestService", Price: 100, UserId: uuid.New(), StartDate: time.Now(), EndDate: &now},
+		{caseName: "Valid Subscription with EndDate", wantErr: false, ServiceName: "TestService", Price: 100, UserId: uuid.New(), StartDate: now, EndDate: &later},
+		{caseName: "Valid short ServiceName", wantErr: false, ServiceName: "TV", Price: 100, UserId: uuid.New(), StartDate: now, EndDate: nil},
 		{caseName: "Valid zero Price", wantErr: false, ServiceName: "TestService", Price: 0, UserId: uuid.New(), StartDate: now, EndDate: nil},
 		{caseName: "Invalid negative Price", wantErr: true, ServiceName: "TestService", Price: -100, UserId: uuid.New(), StartDate: now, EndDate: nil},
+		{caseName: "Invalid huge Price", wantErr: true, ServiceName: "TestService", Price: 2147483648, UserId: uuid.New(), StartDate: now, EndDate: nil},
 		{caseName: "Invalid no User", wantErr: true, ServiceName: "TestService", Price: 100, UserId: uuid.Nil, StartDate: now, EndDate: nil},
 		{caseName: "Invalid no StartDate", wantErr: true, ServiceName: "TestService", Price: 100, UserId: uuid.New(), StartDate: time.Time{}, EndDate: nil},
 		{caseName: "Invalid no ServiceName", wantErr: true, ServiceName: "", Price: 100, UserId: uuid.New(), StartDate: now, EndDate: nil},
-		{caseName: "Invalid ServiceName min", wantErr: true, ServiceName: "l", Price: 100, UserId: uuid.New(), StartDate: now, EndDate: nil},
 		{caseName: "Invalid ServiceName max", wantErr: true, ServiceName: strings.Repeat("l", 65), Price: 100, UserId: uuid.New(), StartDate: now, EndDate: nil},
+		{caseName: "Invalid EndDate before StartDate", wantErr: true, ServiceName: "TestService", Price: 100, UserId: uuid.New(), StartDate: later, EndDate: &now},
 	}
 
 	for _, c := range cases {

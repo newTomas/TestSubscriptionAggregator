@@ -90,7 +90,7 @@ definitions:
 host: localhost:8080
 info:
   contact: {}
-  description: REST-сервис агрегации онлайн-подписок.
+  description: REST subscription aggregator.
   title: Subscriptions Aggregator API
   version: "1.0"
 paths:
@@ -250,6 +250,9 @@ paths:
       - subscriptions
   /subscriptions/total-cost:
     get:
+      description: Sums the monthly price of all subscriptions active during [from,
+        to]. A subscription is active if it started on or before `to` and has no end
+        date or ends on or after `from`. Filters by user_id and service_name are optional.
       parameters:
       - description: period start (MM-YYYY)
         in: query

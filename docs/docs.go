@@ -112,6 +112,7 @@ const docTemplate = `{
         },
         "/subscriptions/total-cost": {
             "get": {
+                "description": "Sums the monthly price of all subscriptions active during [from, to]. A subscription is active if it started on or before ` + "`" + `to` + "`" + ` and has no end date or ends on or after ` + "`" + `from` + "`" + `. Filters by user_id and service_name are optional.",
                 "produces": [
                     "application/json"
                 ],
@@ -444,7 +445,7 @@ var SwaggerInfo = &swag.Spec{
 	BasePath:         "/api/v1",
 	Schemes:          []string{},
 	Title:            "Subscriptions Aggregator API",
-	Description:      "REST-сервис агрегации онлайн-подписок.",
+	Description:      "REST subscription aggregator.",
 	InfoInstanceName: "swagger",
 	SwaggerTemplate:  docTemplate,
 	LeftDelim:        "{{",
