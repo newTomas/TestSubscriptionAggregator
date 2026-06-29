@@ -9,7 +9,7 @@ import (
 )
 
 func WriteError(w http.ResponseWriter, err error) {
-	status := http.StatusInternalServerError
+	var status int
 	switch {
 	case errors.Is(err, domain.ErrNotFound):
 		status = http.StatusNotFound
@@ -17,6 +17,11 @@ func WriteError(w http.ResponseWriter, err error) {
 		status = http.StatusConflict
 	case errors.Is(err, domain.ErrValidation):
 		status = http.StatusBadRequest
+	default:
+		// Unmapped errors wrap internal/pgx details — log them, don't leak to the client.
+		slog.Error("unhandled error", "error", err)
+		JSON(w, http.StatusInternalServerError, map[string]string{"error": "internal server error"})
+		return
 	}
 	JSON(w, status, map[string]string{"error": err.Error()})
 }
