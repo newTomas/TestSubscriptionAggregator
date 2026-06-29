@@ -6,33 +6,15 @@ import (
 	"fmt"
 	"os"
 	"subscriptionaggregator/internal/domain"
+	"subscriptionaggregator/internal/testdb"
 	"testing"
 	"time"
 
-	"github.com/golang-migrate/migrate/v4"
-	_ "github.com/golang-migrate/migrate/v4/database/postgres"
-	_ "github.com/golang-migrate/migrate/v4/source/file"
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/uuid"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/testcontainers/testcontainers-go"
-	"github.com/testcontainers/testcontainers-go/modules/postgres"
-	"github.com/testcontainers/testcontainers-go/wait"
 )
-
-func runMigration(dsn string) error {
-	m, err := migrate.New(
-		"file://../../../db/migrations",
-		dsn,
-	)
-
-	if err != nil {
-		return err
-	}
-
-	return m.Up()
-}
 
 func resetAndSeed(t *testing.T, pool *pgxpool.Pool, repo *SubscriptionRepo, subs []domain.Subscription) error {
 	t.Helper()
@@ -63,39 +45,13 @@ func TestMain(m *testing.M) {
 func run(m *testing.M) int {
 	ctx = context.Background()
 
-	pgC, err := postgres.Run(ctx, "postgres:18-alpine",
-		postgres.WithDatabase("test"),
-		postgres.WithUsername("test"),
-		postgres.WithPassword("test"),
-		testcontainers.WithWaitStrategy(
-			wait.ForListeningPort("5432/tcp").WithStartupTimeout(30*time.Second)),
-	)
+	poolNew, cleanup, err := testdb.NewPool(ctx)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "postgres.Run failed: %v", err.Error())
+		fmt.Fprintf(os.Stderr, "testdb.NewPool: %v\n", err)
 		return 1
 	}
-	defer func() {
-		_ = pgC.Terminate(ctx)
-	}()
-
-	dsn, err := pgC.ConnectionString(ctx, "sslmode=disable")
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "pgC.ConnectionString failed: %v", err.Error())
-		return 1
-	}
-
-	pool, err = pgxpool.New(ctx, dsn)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "pgxpool.New failed: %v", err.Error())
-		return 1
-	}
-	defer pool.Close()
-
-	err = runMigration(dsn)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "runMigration fail: %v", err.Error())
-		return 1
-	}
+	defer cleanup()
+	pool = poolNew
 
 	repo = New(pool)
 
