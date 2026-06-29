@@ -2,40 +2,15 @@ package testdb
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"subscriptionaggregator/db/migrations"
 	"time"
 
-	"github.com/golang-migrate/migrate/v4"
-	_ "github.com/golang-migrate/migrate/v4/database/postgres"
-	"github.com/golang-migrate/migrate/v4/source/iofs"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
 	"github.com/testcontainers/testcontainers-go/wait"
 )
-
-func runMigration(dsn string) error {
-	src, err := iofs.New(migrations.FS, ".")
-	if err != nil {
-		return fmt.Errorf("iofs source: %w", err)
-	}
-
-	m, err := migrate.NewWithSourceInstance("iofs", src, dsn)
-	if err != nil {
-		return fmt.Errorf("migrate init: %w", err)
-	}
-	defer func() {
-		_, _ = m.Close()
-	}()
-
-	if err := m.Up(); err != nil && !errors.Is(err, migrate.ErrNoChange) {
-		return fmt.Errorf("migrate up: %w", err)
-	}
-
-	return nil
-}
 
 func NewPool(ctx context.Context) (*pgxpool.Pool, func(), error) {
 	pgC, err := postgres.Run(ctx, "postgres:18-alpine",
@@ -61,7 +36,7 @@ func NewPool(ctx context.Context) (*pgxpool.Pool, func(), error) {
 		return nil, nil, fmt.Errorf("pgxpool.New failed: %w", err)
 	}
 
-	err = runMigration(dsn)
+	err = migrations.Up(dsn)
 	if err != nil {
 		pool.Close()
 		_ = pgC.Terminate(ctx)
