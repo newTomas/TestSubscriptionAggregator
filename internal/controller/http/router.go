@@ -17,7 +17,7 @@ func Router(subscriptionUCs *subscription.Usecases) http.Handler {
 
 	r.Route("/api", func(r chi.Router) {
 		r.Route("/v1", func(r chi.Router) {
-			r.Route("/subscription", subscription.Routes(subscriptionUCs))
+			r.Route("/subscriptions", subscription.Routes(subscriptionUCs))
 		})
 	})
 

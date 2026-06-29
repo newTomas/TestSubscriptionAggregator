@@ -25,7 +25,7 @@ func setupLogger(levelStr string) (*slog.Logger, error) {
 		return nil, fmt.Errorf("invalid log level %q: %w", levelStr, err)
 	}
 
-	h := slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: level})
+	h := slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: level}) //nolint:exhaustruct
 	logger := slog.New(h)
 	slog.SetDefault(logger)
 	return logger, nil
@@ -63,7 +63,7 @@ func main() {
 	subscriptionUCs := subscription.NewUsecases(subscriptionRepo)
 
 	router := httpController.Router(subscriptionUCs)
-	server := &http.Server{
+	server := &http.Server{ //nolint:exhaustruct
 		Addr:              fmt.Sprintf("0.0.0.0:%d", cfg.HTTP.Port),
 		Handler:           router,
 		ReadHeaderTimeout: cfg.HTTP.ReadHeaderTimeout,
